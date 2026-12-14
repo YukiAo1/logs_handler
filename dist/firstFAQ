@@ -1,0 +1,124 @@
+Q1.1
+url拼接，UriUtil.spliceUri(baseUrl, cloudApi, {clientVersion, appId}) baseUrl由GRS按照addressKey下发，或者由参数指定。
+路径与cmd不是严格对应，但是大多数是cmd中的.替换成/即为路径，基本有据可循
+header不带，body的header.commander字段携带，http header只有Content-Type和一些条件性字段
+几乎全部为POST，极少数有PUT DELETE和GET
+
+1.2
+POST /<gateway-prefix>/<api|app>/<vN>/<mod>/<res>/<act>?clientVersion=<num>&appId=<APP_ID>
+Content-Type: application/json
+
+{
+    "header": {
+        "scrTranID": "string",
+        "transId": "string",
+        "version": "string",
+        "ts": "number",
+        "language": "string",
+        "commonder": "string",
+        "paramA": "string",
+        "virtualAppId": "string",
+        "pageInfo": {
+            "pageId": "string",
+            "pageName": "string"
+        },
+        "ticketSessionAuth": {
+            "userid": "string",
+            "appID": "string",
+            "deviceID": "string",
+            "deviceType": "string",
+            "terminalType": "string",
+            "sessionId": "string",
+            "openId": "string",
+            "countryCode": "string"
+        }
+    },
+    "paramB": "string[]",
+    "deviceId": "string",
+    "paramB": "string",
+    "paramC": "string",
+    "paramD": "string",
+    "paramE": "string",
+    "paramF": "string",
+}
+
+2.1
+无boolean/success 标志，通常通过returnCode === "0"，代表成功，其他值一般代表失败，默认失败"-1"
+errorInfo，详细看2.2示例
+HTTP状态码 200，才反序列化body，否则抛出特殊网络异常如“-7”“-8”。
+
+2.2
+成功
+{
+    "returnCode": "0",
+    "returnDesc": "string",
+    "transactionid": "string",
+    "header": {
+        "srcTranID": "string",
+        "desTranID": "string",
+        "version": "string",
+        "commander": "string",
+        "language": "string",
+        ...
+    },
+    "paramJ": "object"
+}
+
+失败 HTTP仍为 200
+{
+    "returnCode": "1",
+    "returnDesc": "string",
+    "transactionid": "string",
+    "errorInfo": {
+        "transactionid": "string",
+        "codeMsg": "string",
+        "originalCode": "string",
+        "suggestion": "string",
+        "errorCode": "string"
+    },
+}
+
+3.1
+底层为公司内部网络SDK @hms-networkl/url(HttpClient/Header/RequestOption/Request)，不是@ohos.net.http,也不是@ohos/axios，非自研
+@Kit.NetworkKit仅用来判断网络状态
+唯一出网口 04-BusinessBase下的httpmng requestSync
+唯一业务统一层 03-CommonBusiness下的netmng，<RepoBase> -> <RepoBase2> -> <CommonRepo>
+02业务层HTTP全部经过该层
+有极个别例外，暂时可以不考虑
+
+3.2
+1.读
+强制HTTPS：url全部来自GRS均为https,无代码层面强制教研，业务无scheme限制参数
+业务HttpClient未设置任何pinning
+统一层无验签，加密，压缩，请求侧存在条件性设备证书签名
+仓库存在network_config
+2.实测
+Ver:3.2.0f client/server一致
+1台，<DEV_1>
+Forwardport result:OK
+<DEV_1> tcp:18080 tcp:18080 [Reverse]
+hdc fport rm|Remove forward ruler success
+数据通路验证 真机侧发起链接成功，主机侧收到 TLS ClientHello -> 反向转发真实可达
+约定：
+1.端口不能写死 考虑给个范围，自动检查选择合适端口，都不可用由用户指定
+2.退出必须先清理转发
+差异
+不存在 hdc rport rm,应该使用hdc fport rm <taskstr>
+taskstr格式 tcp:A tcp:B，来源为fprot ls，不带设备序列号，不带Reverse，含空格，跨shell整体加引号包裹
+删除失败提示需要fport ls二次确认，退出码仍为0
+多设备会作用于当前默认设备，显式hdc -t <DEV_X>，一期可不考虑多设备，留个口子
+
+3.3
+PC不通，真机通 DNS解析成功 openssl s_client握手成功 TLSv1.2
+A不可行 B可行 
+
+3.4
+1.build-profile.json5 app.products定义
+hvigorw -p product assembleHap -p environment=mirror (参考的构建脚本)
+2.无集中常量，运行时由GRS解析，mirror和product数据源不同配置，两套config.json
+业务层唯一地址解析<RepoParams>的addressKey -> GRS
+业务代码调用都是相对路径，网络层拦截并改写URL即可，不需要改动baseUrl，这也是方案B能成立的原因。部分特殊场景与业务关系较小，一期不考虑。
+业务代码：path = '/app/vN/xxx' + addressKey = keyOne
+框架查GRS配置
+配置中心：99.Environment/{product,mirror}/grs_config/router/
+https://<host>:port/...
