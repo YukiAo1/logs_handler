@@ -122,3 +122,25 @@ hvigorw -p product assembleHap -p environment=mirror (参考的构建脚本)
 框架查GRS配置
 配置中心：99.Environment/{product,mirror}/grs_config/router/
 https://<host>:port/...
+
+
+---------------------
+
+1.同文件多个anchor-insert互相覆盖
+patch.ts apply循环
+2.patch status再多op后误报 modifiedSinceApply
+疑似每个record的afterSha256与当前文件逐个比较 同文件多op只有最后一个匹配，前面天然不匹配
+3.GUI USB/设备同步状态缺少实时教研，状态来自内存或历史，重启必现，4可能可以一并解决
+4.提供stop restart能力，优雅结束，合法清理残留 usb lock runtimeseeion，不要出现假死假链接
+5.双仓场景 统一网络在底座仓库，业务app在其他仓库消费底座.har，这个流程是否涵盖？补充文档期望 --- 注意，这是新场景，不代表之前的同仓库场景不用了，要兼容
+6.注入和设备同步语义容易误解 注入只影响源码和后续编译包，不直接影响已安装app，当前UI容易误认为注入后设备才同步
+7.GUI缺少当前按照app是否包含拦截器状态，期望增加状态或校验方式，如读取patchConfigHash/协议头握手结果
+8.同步状态缺少操作指引，状态区分 usb未连接 等待app握手 已同步 配置不匹配，给触发建议
+9.up --no-tunnel文档说明不足，未说明无真机可加入，后插USB需要在GUI点连接
+10.GUI地址未写入文档，只在命令行看到
+11.端口自动避让未说明
+12.init后缺少一下不提示，尤其是对内外AI引导，提示doctor 校准adapter import contract
+13.doctor失败缺处理指引 只输出体检结果，没给修复建议
+已经验证
+端到端主链路打通 patch apply - assembleHar - 业务仓 ohpm install - assembleHap -hdc install - GUI连接 - 启动接口 - App请求 - routers - 命中mock - 页面显示mock数据
+如果不是应用而是元服务要有开启元服务豁免来跳过白名单检测，文档应该增加这个说明
