@@ -144,3 +144,34 @@ patch.ts apply循环
 已经验证
 端到端主链路打通 patch apply - assembleHar - 业务仓 ohpm install - assembleHap -hdc install - GUI连接 - 启动接口 - App请求 - routers - 命中mock - 页面显示mock数据
 如果不是应用而是元服务要有开启元服务豁免来跳过白名单检测，文档应该增加这个说明
+
+----------------------------------
+1.预期产物是HAP，不是app有点歧义
+2.手工残余标记会让patch revert后git status 非空
+3.设备策略四选一 去掉3，选项2应由内部指导移动到初期检查步骤完成，允许跳过，跳过后这里选密码要求完成接入指导，否则AI不知道怎么解密
+4. hilog -x -e / -T <tag> 过滤不到，hilog -x -P <pid> | grep <tag> 可用
+5.hmos-stub-calibrate ArkTs 骨架使用动态import会编译失败
+骨架改成显示顶层import或提供目标sdk专用rawGetJson示例，避免在回调/构造中使用动态import
+6.calibrate skill未提供 复用目标项目 requestSync写法，应该优先复用，提示避免直接依赖未导出的SDK内部类
+7.stop时反向转发清理可能停留在 unconfirmed
+进程退出，runtime-session仍保留，stop连续返回 USB清理尚未确认，fport ls能看到同端口 reverse规则，但fport rm提示规则不存在
+处理hdc删除规则失败但 fport ls 仍显示同规则场景 可增加服务进程退出时清理重试说明
+8.换机测试流程复杂。
+A机器测试ok，usb接B机器
+需要用户确认是否复用HAP 重新打包装机 切换USB隧道 重新握手 步骤分散容易出错
+增加面向换机/日常测试一键引导，覆盖安装调试包，切换设备，重建隧道，握手校验，明确需要重新出包场景和只需要切设备场景
+9.稳定性风险
+ArkTs拦截器适配，skill通用骨架在目标sdk上首次编译成功率不稳定，需要多轮试错，同5.
+
+
+
+
+
+
+
+
+
+
+
+
+
